@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Momentum Tracker — Habit & Study Routine</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for Interactive Graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            midnight: '#0f0a1a',
+            surface: '#1a122b',
+            surfaceHover: '#221738',
+            borderDark: '#2d1f47',
+            violetAccent: '#8b5cf6',
+            electricPurple: '#a855f7',
+            emeraldDone: '#10b981',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0f0a1a;
+      color: #f3f0ff;
+      font-family: 'Inter', sans-serif;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(139, 92, 246, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 85%, rgba(168, 85, 247, 0.10), transparent 38%);
+      background-attachment: fixed;
+    }
+
+    /* Custom Scrollbar for the Habit Grid */
+    .grid-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .grid-scroll::-webkit-scrollbar-track {
+      background: #130c21;
+      border-radius: 999px;
+    }
+    .grid-scroll::-webkit-scrollbar-thumb {
+      background: #3b285e;
+      border-radius: 999px;
+    }
+    .grid-scroll::-webkit-scrollbar-thumb:hover {
+      background: #8b5cf6;
+    }
+
+    /* Subtle Glow for Completed Checkboxes */
+    .check-btn {
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .check-btn:hover {
+      transform: scale(1.08);
+    }
+    .check-btn.checked {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #34d399;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+      animation: popIn 0.22s ease-out;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.75); }
+      65% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    /* Glowing TODAY column */
+    .today-col {
+      background: linear-gradient(180deg, rgba(168, 85, 247, 0.18) 0%, rgba(139, 92, 246, 0.06) 100%);
+      box-shadow: inset 1px 0 0 rgba(168, 85, 247, 0.55), inset -1px 0 0 rgba(168, 85, 247, 0.55);
+    }
+    .today-header {
+      background: linear-gradient(180deg, rgba(168, 85, 247, 0.35) 0%, rgba(139, 92, 246, 0.18) 100%);
+      box-shadow: inset 0 2px 0 #a855f7, inset 1px 0 0 rgba(168, 85, 247, 0.7), inset -1px 0 0 rgba(168, 85, 247, 0.7);
+    }
+
+    /* Sticky Left Column Shadow */
+    .sticky-shadow {
+      box-shadow: 6px 0 14px -4px rgba(0, 0, 0, 0.5);
+    }
+    .card-glow {
+      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(139, 92, 246, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-violet-500/30 selection:text-violet-100">
+
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- 1. TOP HEADER BAR -->
+    <header class="bg-surface/90 backdrop-blur-md border border-borderDark rounded-2xl p-5 sm:p-6 card-glow">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <!-- Brand & Tagline -->
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-lg shadow-purple-500/25 shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              Momentum <span class="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-fuchsia-400">Tracker</span>
+            </h1>
+            <p class="text-sm text-purple-200/70 font-medium">Build the habit. Own the day.</p>
+          </div>
+        </div>
+
+        <!-- Month Selector -->
+        <div class="flex items-center justify-center bg-[#120b21] border border-borderDark rounded-xl p-1.5 self-start lg:self-center">
+          <button id="prevMonthBtn" class="p-2 rounded-lg text-purple-200 hover:bg-borderDark/70 hover:text-white transition cursor-pointer" title="Previous Month" aria-label="Previous Month">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+          </button>
+          <div id="monthLabel" class="px-5 min-w-[175px] text-center font-display font-bold text-white text-base sm:text-lg tracking-tight">
+            December 2026
+          </div>
+          <button id="nextMonthBtn" class="p-2 rounded-lg text-purple-200 hover:bg-borderDark/70 hover:text-white transition cursor-pointer" title="Next Month" aria-label="Next Month">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Summary Pills -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2.5 bg-[#120b21] border border-borderDark rounded-xl px-4 py-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emeraldDone shadow-[0_0_8px_#10b981]"></span>
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-purple-300/60 font-semibold leading-none">Today</div>
+              <div id="statToday" class="text-sm sm:text-base font-bold text-white mt-0.5">0/5 Done</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 bg-[#120b21] border border-borderDark rounded-xl px-4 py-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-electricPurple shadow-[0_0_8px_#a855f7]"></span>
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-purple-300/60 font-semibold leading-none">Streak</div>
+              <div id="statStreak" class="text-sm sm:text-base font-bold text-white mt-0.5">0 Days</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 bg-[#120b21] border border-borderDark rounded-xl px-4 py-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-violetAccent shadow-[0_0_8px_#8b5cf6]"></span>
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-purple-300/60 font-semibold leading-none">Monthly</div>
+              <div id="statMonthly" class="text-sm sm:text-base font-bold text-white mt-0.5">0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. MAIN INTERACTIVE HABIT GRID -->
+    <section class="bg-surface/90 backdrop-blur-md border border-borderDark rounded-2xl overflow-hidden card-glow">
+      <!-- Top Bar of Grid -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-borderDark">
+        <div class="flex items-center gap-2.5">
+          <h2 class="font-display text-lg font-bold text-white">Daily Routine Grid</h2>
+          <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/25">Auto-saved</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="jumpTodayBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#120b21] border border-borderDark text-purple-200 hover:text-white hover:border-violet-500/60 transition cursor-pointer">
+            Jump to Today
+          </button>
+          <button id="openAddTaskBtn" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white shadow-md shadow-purple-600/25 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            Add New Task
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Table Container -->
+      <div id="gridScrollContainer" class="overflow-x-auto grid-scroll">
+        <table class="w-full border-collapse text-left">
+          <thead id="gridHead"></thead>
+          <tbody id="gridBody" class="divide-y divide-borderDark/70"></tbody>
+        </table>
+      </div>
+
+      <!-- Bottom Quick-Add Strip -->
+      <div class="px-5 py-3.5 border-t border-borderDark bg-[#140e23] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <button id="openAddTaskBtnBottom" class="inline-flex items-center gap-2 text-sm font-semibold text-violet-300 hover:text-white transition cursor-pointer w-fit">
+          <span class="w-6 h-6 rounded-md bg-violet-500/20 border border-violet-500/35 flex items-center justify-center">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+          </span>
+          + Add New Task
+        </button>
+        <p class="text-xs text-purple-200/50">Click any box to tick/untick. Hover a task to edit, reorder, or delete.</p>
+      </div>
+    </section>
+
+    <!-- 3. BOTTOM PROGRESS GRAPHS -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left Chart: Daily Completion Trend -->
+      <div class="lg:col-span-7 bg-surface/90 backdrop-blur-md border border-borderDark rounded-2xl p-5 sm:p-6 card-glow">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-display text-lg font-bold text-white">Daily Completion Trend</h3>
+            <p class="text-xs text-purple-200/60">Tasks completed each day this month</p>
+          </div>
+          <span id="dailyChartBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-300 border border-violet-500/25">
+            0 total ticks
+          </span>
+        </div>
+        <div class="relative h-[260px] w-full">
+          <canvas id="dailyTrendChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Right Chart: Monthly Habit Breakdown -->
+      <div class="lg:col-span-5 bg-surface/90 backdrop-blur-md border border-borderDark rounded-2xl p-5 sm:p-6 card-glow">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-display text-lg font-bold text-white">Monthly Habit Breakdown</h3>
+            <p class="text-xs text-purple-200/60">Completion rate (%) per task</p>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+            Target 100%
+          </span>
+        </div>
+        <div class="relative h-[260px] w-full">
+          <canvas id="habitBreakdownChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FOOTER & DATA MANAGEMENT -->
+    <footer class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 pb-6 text-xs text-purple-200/60">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emeraldDone"></span>
+        <span>All progress is automatically saved in your browser's local storage.</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="exportBtn" class="px-3.5 py-2 rounded-lg bg-surface border border-borderDark text-purple-200 hover:text-white hover:border-violet-500/60 font-medium transition cursor-pointer">
+          Export Backup (JSON)
+        </button>
+        <label for="importInput" class="px-3.5 py-2 rounded-lg bg-surface border border-borderDark text-purple-200 hover:text-white hover:border-violet-500/60 font-medium transition cursor-pointer">
+          Import Backup
+        </label>
+        <input id="importInput" type="file" accept="application/json" class="hidden" />
+        <button id="resetMonthBtn" class="px-3.5 py-2 rounded-lg bg-surface border border-rose-500/30 text-rose-300 hover:bg-rose-500/15 hover:text-rose-200 font-medium transition cursor-pointer">
+          Reset Month
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ADD / EDIT TASK MODAL -->
+  <div id="taskModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-surface border border-borderDark rounded-2xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="modalTitle" class="font-display text-xl font-bold text-white">Add New Task</h3>
+        <button id="closeModalBtn" class="p-1.5 rounded-lg text-purple-300 hover:bg-borderDark hover:text-white transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="taskForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-purple-200/70 mb-1.5">Task Name</label>
+          <input id="taskNameInput" type="text" required placeholder="e.g., Microservices"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#120b21] border border-borderDark text-white placeholder-purple-300/35 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-purple-200/70 mb-1.5">Category</label>
+          <input id="taskCategoryInput" type="text" required placeholder="e.g., Backend"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#120b21] border border-borderDark text-white placeholder-purple-300/35 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-purple-200/70 mb-2">Badge Color</label>
+          <div id="colorPicker" class="flex items-center gap-2.5 flex-wrap">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" id="cancelModalBtn" class="px-4 py-2 rounded-xl bg-[#120b21] border border-borderDark text-purple-200 hover:text-white text-sm font-medium transition cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white text-sm font-semibold shadow-lg shadow-purple-600/25 transition cursor-pointer">
+            Save Task
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL (No native alert/confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-surface border border-borderDark rounded-2xl p-6 shadow-2xl">
+      <h3 id="confirmTitle" class="font-display text-lg font-bold text-white mb-2">Are you sure?</h3>
+      <p id="confirmMessage" class="text-sm text-purple-200/70 mb-6"></p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl bg-[#120b21] border border-borderDark text-purple-200 hover:text-white text-sm font-medium transition cursor-pointer">
+          Cancel
+        </button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition cursor-pointer">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div id="toastInner" class="px-4 py-2.5 rounded-xl bg-surface border border-violet-500/50 text-white text-sm font-medium shadow-2xl flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emeraldDone"></span>
+      <span id="toastText">Saved</span>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * MOMENTUM TRACKER — State, Persistence, UI & Charts
+     *************************************************************************/
+    const STORAGE_KEY = 'momentum_tracker_data_v1';
+
+    const COLOR_OPTIONS = [
+      { id: 'violet', bg: 'bg-violet-500/15', text: 'text-violet-300', border: 'border-violet-500/30', swatch: '#8b5cf6' },
+      { id: 'fuchsia', bg: 'bg-fuchsia-500/15', text: 'text-fuchsia-300', border: 'border-fuchsia-500/30', swatch: '#d946ef' },
+      { id: 'emerald', bg: 'bg-emerald-500/15', text: 'text-emerald-300', border: 'border-emerald-500/30', swatch: '#10b981' },
+      { id: 'sky', bg: 'bg-sky-500/15', text: 'text-sky-300', border: 'border-sky-500/30', swatch: '#38bdf8' },
+      { id: 'amber', bg: 'bg-amber-500/15', text: 'text-amber-300', border: 'border-amber-500/30', swatch: '#f59e0b' },
+      { id: 'rose', bg: 'bg-rose-500/15', text: 'text-rose-300', border: 'border-rose-500/30', swatch: '#f43f5e' },
+    ];
+
+    const DEFAULT_TASKS = [
+      { id: 't_microservices', name: 'Microservices', category: 'Backend', color: 'violet' },
+      { id: 't_system_design', name: 'System Design', category: 'Core CS', color: 'fuchsia' },
+      { id: 't_spring_security', name: 'Spring Security', category: 'Backend', color: 'sky' },
+      { id: 't_dsa', name: 'DSA Question', category: 'Problem Solving', color: 'amber' },
+      { id: 't_exercise', name: 'Exercise', category: 'Health', color: 'emerald' },
+      { id: 't_no_scrolling', name: 'No scrolling/phone/media', category: 'Discipline', color: 'rose' },
+      { id: 't_8hr_study', name: '8 hours of study/work', category: 'Focus', color: 'violet' },
+    ];
+
+    const MONTH_NAMES = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+    const TODAY = new Date();
+    const TODAY_YEAR = TODAY.getFullYear();
+    const TODAY_MONTH = TODAY.getMonth();
+    const TODAY_DATE = TODAY.getDate();
+
+    let viewYear = TODAY_YEAR;
+    let viewMonth = TODAY_MONTH;
+    let state = loadState();
+    let editingTaskId = null;
+    let selectedColorId = 'violet';
+    let confirmCallback = null;
+    let dailyChartInstance = null;
+    let habitChartInstance = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.tasks) && parsed.records && typeof parsed.records === 'object') {
+            // Seamlessly append the new default tasks if they are missing from an existing save
+            const newDefaults = [
+              { id: 't_no_scrolling', name: 'No scrolling/phone/media', category: 'Discipline', color: 'rose' },
+              { id: 't_8hr_study', name: '8 hours of study/work', category: 'Focus', color: 'violet' },
+            ];
+            let migrated = false;
+            newDefaults.forEach(def => {
+              const exists = parsed.tasks.some(
+                t => t.id === def.id || t.name.toLowerCase() === def.name.toLowerCase()
+              );
+              if (!exists) {
+                parsed.tasks.push(def);
+                migrated = true;
+              }
+            });
+            if (migrated) {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            }
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+      return {
+        tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
+        records: {} // key format: "YYYY-MM": { taskId: { "1": true, ... } }
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Could not save state:', e);
+      }
+    }
+
+    function getMonthKey(year, month) {
+      return `${year}-${String(month + 1).padStart(2, '0')}`;
+    }
+
+    function getDaysInMonth(year, month) {
+      return new Date(year, month + 1, 0).getDate();
+    }
+
+    function isDayChecked(year, month, taskId, day) {
+      const mKey = getMonthKey(year, month);
+      return Boolean(state.records[mKey]?.[taskId]?.[String(day)]);
+    }
+
+    function toggleDay(taskId, day) {
+      const mKey = getMonthKey(viewYear, viewMonth);
+      if (!state.records[mKey]) state.records[mKey] = {};
+      if (!state.records[mKey][taskId]) state.records[mKey][taskId] = {};
+      const dKey = String(day);
+      if (state.records[mKey][taskId][dKey]) {
+        delete state.records[mKey][taskId][dKey];
+      } else {
+        state.records[mKey][taskId][dKey] = true;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function getColorStyle(colorId) {
+      return COLOR_OPTIONS.find(c => c.id === colorId) || COLOR_OPTIONS[0];
+    }
+
+    /*************************************************************************
+     * Toast & Confirm Modal
+     *************************************************************************/
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2200);
+    }
+
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirm() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    /*************************************************************************
+     * Task Modal (Add / Edit)
+     *************************************************************************/
+    function renderColorPicker() {
+      const container = document.getElementById('colorPicker');
+      container.innerHTML = '';
+      COLOR_OPTIONS.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-7 h-7 rounded-full transition cursor-pointer ${selectedColorId === opt.id ? 'ring-2 ring-white ring-offset-2 ring-offset-surface scale-110' : 'opacity-80 hover:opacity-100'}`;
+        btn.style.backgroundColor = opt.swatch;
+        btn.title = opt.id;
+        btn.addEventListener('click', () => {
+          selectedColorId = opt.id;
+          renderColorPicker();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function openTaskModal(task = null) {
+      const modal = document.getElementById('taskModal');
+      const title = document.getElementById('modalTitle');
+      const nameInput = document.getElementById('taskNameInput');
+      const catInput = document.getElementById('taskCategoryInput');
+
+      if (task) {
+        editingTaskId = task.id;
+        title.textContent = 'Edit Task';
+        nameInput.value = task.name;
+        catInput.value = task.category;
+        selectedColorId = task.color || 'violet';
+      } else {
+        editingTaskId = null;
+        title.textContent = 'Add New Task';
+        nameInput.value = '';
+        catInput.value = '';
+        selectedColorId = COLOR_OPTIONS[state.tasks.length % COLOR_OPTIONS.length].id;
+      }
+
+      renderColorPicker();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => nameInput.focus(), 50);
+    }
+
+    function closeTaskModal() {
+      const modal = document.getElementById('taskModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /*************************************************************************
+     * Rendering: Stats, Grid & Charts
+     *************************************************************************/
+    function calculateStats() {
+      const daysInMonth = getDaysInMonth(viewYear, viewMonth);
+      const taskCount = state.tasks.length;
+
+      // Today's Progress (always based on actual today)
+      let todayDone = 0;
+      state.tasks.forEach(t => {
+        if (isDayChecked(TODAY_YEAR, TODAY_MONTH, t.id, TODAY_DATE)) {
+          todayDone++;
+        }
+      });
+
+      // Monthly completion % for currently viewed month
+      let totalPossible = taskCount * daysInMonth;
+      let totalChecked = 0;
+      const dailyTotals = Array(daysInMonth).fill(0);
+      const taskTotals = state.tasks.map(t => {
+        let count = 0;
+        for (let d = 1; d <= daysInMonth; d++) {
+          if (isDayChecked(viewYear, viewMonth, t.id, d)) {
+            count++;
+            dailyTotals[d - 1]++;
+            totalChecked++;
+          }
+        }
+        return count;
+      });
+      const monthlyPct = totalPossible > 0 ? Math.round((totalChecked / totalPossible) * 100) : 0;
+
+      // Current Streak (consecutive days ending today or yesterday with at least 1 task done)
+      let streak = 0;
+      const cursor = new Date(TODAY_YEAR, TODAY_MONTH, TODAY_DATE);
+      for (let i = 0; i < 365; i++) {
+        const y = cursor.getFullYear();
+        const m = cursor.getMonth();
+        const d = cursor.getDate();
+        const anyDone = state.tasks.some(t => isDayChecked(y, m, t.id, d));
+        if (anyDone) {
+          streak++;
+          cursor.setDate(cursor.getDate() - 1);
+        } else if (i === 0) {
+          // If nothing checked yet today, check if streak is alive from yesterday
+          cursor.setDate(cursor.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+
+      return { todayDone, taskCount, streak, monthlyPct, totalChecked, dailyTotals, taskTotals, daysInMonth };
+    }
+
+    function renderAll() {
+      const stats = calculateStats();
+
+      // Update Header
+      document.getElementById('monthLabel').textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+      document.getElementById('statToday').textContent = `${stats.todayDone}/${stats.taskCount} Done`;
+      document.getElementById('statStreak').textContent = `${stats.streak} ${stats.streak === 1 ? 'Day' : 'Days'}`;
+      document.getElementById('statMonthly').textContent = `${stats.monthlyPct}%`;
+      document.getElementById('dailyChartBadge').textContent = `${stats.totalChecked} total ticks`;
+
+      renderGrid(stats);
+      renderCharts(stats);
+    }
+
+    function renderGrid(stats) {
+      const thead = document.getElementById('gridHead');
+      const tbody = document.getElementById('gridBody');
+      const { daysInMonth } = stats;
+      const isViewingCurrentMonth = (viewYear === TODAY_YEAR && viewMonth === TODAY_MONTH);
+
+      // Build Header
+      let headHtml = `
+        <tr class="bg-[#140e23] text-purple-200/70 border-b border-borderDark">
+          <th class="sticky left-0 z-20 bg-[#140e23] sticky-shadow px-4 sm:px-5 py-3.5 text-xs font-bold uppercase tracking-wider min-w-[230px] sm:min-w-[260px]">
+            Task / Habit
+          </th>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dow = DAY_LETTERS[new Date(viewYear, viewMonth, d).getDay()];
+        const isToday = isViewingCurrentMonth && d === TODAY_DATE;
+        headHtml += `
+          <th class="px-1 py-2.5 text-center min-w-[40px] ${isToday ? 'today-header' : ''}" ${isToday ? 'id="todayHeaderCell"' : ''}>
+            ${isToday ? `<div class="text-[9px] font-extrabold tracking-widest text-fuchsia-300 leading-none mb-1">TODAY</div>` : `<div class="text-[10px] font-semibold text-purple-300/45 leading-none mb-1">${dow}</div>`}
+            <div class="text-xs font-bold ${isToday ? 'text-white' : 'text-purple-100/80'}">${d}</div>
+          </th>`;
+      }
+      headHtml += `</tr>`;
+      thead.innerHTML = headHtml;
+
+      // Build Body
+      tbody.innerHTML = '';
+      if (state.tasks.length === 0) {
+        const emptyRow = document.createElement('tr');
+        emptyRow.innerHTML = `
+          <td colspan="${daysInMonth + 1}" class="px-6 py-12 text-center text-purple-200/50 text-sm">
+            No tasks yet. Click <span class="text-violet-300 font-semibold">+ Add New Task</span> to start building your routine!
+          </td>`;
+        tbody.appendChild(emptyRow);
+        return;
+      }
+
+      state.tasks.forEach((task, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'group hover:bg-surfaceHover/60 transition-colors';
+        const colorStyle = getColorStyle(task.color);
+        const taskPct = daysInMonth > 0 ? Math.round((stats.taskTotals[idx] / daysInMonth) * 100) : 0;
+
+        // Left sticky task cell
+        const taskTd = document.createElement('td');
+        taskTd.className = 'sticky left-0 z-10 bg-surface group-hover:bg-surfaceHover transition-colors sticky-shadow px-4 sm:px-5 py-3';
+        taskTd.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-sm text-white truncate">${escapeHtml(task.name)}</span>
+              </div>
+              <div class="flex items-center gap-2 mt-1">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${colorStyle.bg} ${colorStyle.text} ${colorStyle.border}">
+                  ${escapeHtml(task.category)}
+                </span>
+                <span class="text-[11px] font-medium text-purple-200/45">${taskPct}%</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+              <button data-action="up" class="p-1 rounded-md text-purple-300/70 hover:text-white hover:bg-borderDark transition cursor-pointer ${idx === 0 ? 'invisible' : ''}" title="Move Up">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+              </button>
+              <button data-action="down" class="p-1 rounded-md text-purple-300/70 hover:text-white hover:bg-borderDark transition cursor-pointer ${idx === state.tasks.length - 1 ? 'invisible' : ''}" title="Move Down">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <button data-action="edit" class="p-1 rounded-md text-purple-300/70 hover:text-violet-300 hover:bg-borderDark transition cursor-pointer" title="Edit Task">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6-6 3 3-6 6H9v-3z"/></svg>
+              </button>
+              <button data-action="delete" class="p-1 rounded-md text-purple-300/70 hover:text-rose-400 hover:bg-borderDark transition cursor-pointer" title="Delete Task">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+
+        taskTd.querySelector('[data-action="up"]').addEventListener('click', () => moveTask(idx, -1));
+        taskTd.querySelector('[data-action="down"]').addEventListener('click', () => moveTask(idx, 1));
+        taskTd.querySelector('[data-action="edit"]').addEventListener('click', () => openTaskModal(task));
+        taskTd.querySelector('[data-action="delete"]').addEventListener('click', () => {
+          openConfirm(
+            'Delete Task',
+            `Remove "${task.name}" from your routine? This will also remove its ticks across months.`,
+            () => {
+              state.tasks.splice(idx, 1);
+              saveState();
+              renderAll();
+              showToast('Task deleted');
+            }
+          );
+        });
+        tr.appendChild(taskTd);
+
+        // Daily checkbox cells
+        for (let d = 1; d <= daysInMonth; d++) {
+          const isToday = isViewingCurrentMonth && d === TODAY_DATE;
+          const checked = isDayChecked(viewYear, viewMonth, task.id, d);
+          const td = document.createElement('td');
+          td.className = `px-1 py-2.5 text-center ${isToday ? 'today-col' : ''}`;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `check-btn w-7 h-7 mx-auto rounded-lg border flex items-center justify-center cursor-pointer ${
+            checked
+              ? 'checked text-white'
+              : 'bg-[#120b21] border-borderDark hover:border-violet-500/70 text-transparent'
+          }`;
+          btn.setAttribute('aria-label', `Mark ${task.name} on day ${d}`);
+          btn.innerHTML = checked
+            ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
+            : '';
+
+          btn.addEventListener('click', () => toggleDay(task.id, d));
+          td.appendChild(btn);
+          tr.appendChild(td);
+        }
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function moveTask(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= state.tasks.length) return;
+      const temp = state.tasks[index];
+      state.tasks[index] = state.tasks[target];
+      state.tasks[target] = temp;
+      saveState();
+      renderAll();
+    }
+
+    function renderCharts(stats) {
+      const { daysInMonth, dailyTotals, taskTotals, taskCount } = stats;
+      const dayLabels = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+
+      // 1. Daily Completion Trend (Line/Area Chart)
+      const dailyCtx = document.getElementById('dailyTrendChart').getContext('2d');
+      const gradient = dailyCtx.createLinearGradient(0, 0, 0, 260);
+      gradient.addColorStop(0, 'rgba(139, 92, 246, 0.45)');
+      gradient.addColorStop(1, 'rgba(139, 92, 246, 0.0)');
+
+      if (dailyChartInstance) dailyChartInstance.destroy();
+      dailyChartInstance = new Chart(dailyCtx, {
+        type: 'line',
+        data: {
+          labels: dayLabels,
+          datasets: [{
+            label: 'Tasks Completed',
+            data: dailyTotals,
+            borderColor: '#a855f7',
+            backgroundColor: gradient,
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.38,
+            pointBackgroundColor: '#1a122b',
+            pointBorderColor: '#a855f7',
+            pointBorderWidth: 2,
+            pointRadius: 3,
+            pointHoverRadius: 6,
+            pointHoverBackgroundColor: '#10b981',
+            pointHoverBorderColor: '#ffffff',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#120b21',
+              titleColor: '#f3f0ff',
+              bodyColor: '#c4b5fd',
+              borderColor: '#2d1f47',
+              borderWidth: 1,
+              padding: 10,
+              callbacks: {
+                title: items => `Day ${items[0].label} — ${MONTH_NAMES[viewMonth]}`,
+                label: item => ` ${item.raw} / ${taskCount} tasks completed`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(45, 31, 71, 0.45)' },
+              ticks: { color: '#a78bfa', font: { size: 11 } }
+            },
+            y: {
+              beginAtZero: true,
+              suggestedMax: Math.max(taskCount, 5),
+              grid: { color: 'rgba(45, 31, 71, 0.45)' },
+              ticks: {
+                color: '#a78bfa',
+                stepSize: 1,
+                font: { size: 11 }
+              }
+            }
+          }
+        }
+      });
+
+      // 2. Monthly Habit Breakdown (Horizontal Bar Chart)
+      const habitCtx = document.getElementById('habitBreakdownChart').getContext('2d');
+      const taskLabels = state.tasks.map(t => t.name);
+      const taskPcts = taskTotals.map(count => daysInMonth > 0 ? Math.round((count / daysInMonth) * 100) : 0);
+      const barColors = state.tasks.map(t => getColorStyle(t.color).swatch);
+
+      if (habitChartInstance) habitChartInstance.destroy();
+      habitChartInstance = new Chart(habitCtx, {
+        type: 'bar',
+        data: {
+          labels: taskLabels,
+          datasets: [{
+            label: 'Completion %',
+            data: taskPcts,
+            backgroundColor: barColors,
+            borderRadius: 6,
+            borderSkipped: false,
+            barThickness: 18
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#120b21',
+              titleColor: '#f3f0ff',
+              bodyColor: '#c4b5fd',
+              borderColor: '#2d1f47',
+              borderWidth: 1,
+              padding: 10,
+              callbacks: {
+                label: item => ` ${item.raw}% (${taskTotals[item.dataIndex]}/${daysInMonth} days)`
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              max: 100,
+              grid: { color: 'rgba(45, 31, 71, 0.45)' },
+              ticks: {
+                color: '#a78bfa',
+                callback: v => `${v}%`,
+                font: { size: 11 }
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: '#f3f0ff', font: { size: 12, weight: '600' } }
+            }
+          }
+        }
+      });
+    }
+
+    function scrollToToday() {
+      const container = document.getElementById('gridScrollContainer');
+      const todayCell = document.getElementById('todayHeaderCell');
+      if (container && todayCell) {
+        const targetLeft = todayCell.offsetLeft - container.clientWidth / 2 + todayCell.clientWidth / 2;
+        container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    /*************************************************************************
+     * Event Listeners
+     *************************************************************************/
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      viewMonth--;
+      if (viewMonth < 0) {
+        viewMonth = 11;
+        viewYear--;
+      }
+      renderAll();
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      viewMonth++;
+      if (viewMonth > 11) {
+        viewMonth = 0;
+        viewYear++;
+      }
+      renderAll();
+    });
+
+    document.getElementById('jumpTodayBtn').addEventListener('click', () => {
+      viewYear = TODAY_YEAR;
+      viewMonth = TODAY_MONTH;
+      renderAll();
+      setTimeout(scrollToToday, 60);
+    });
+
+    document.getElementById('openAddTaskBtn').addEventListener('click', () => openTaskModal(null));
+    document.getElementById('openAddTaskBtnBottom').addEventListener('click', () => openTaskModal(null));
+    document.getElementById('closeModalBtn').addEventListener('click', closeTaskModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeTaskModal);
+
+    document.getElementById('taskModal').addEventListener('click', e => {
+      if (e.target.id === 'taskModal') closeTaskModal();
+    });
+
+    document.getElementById('taskForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('taskNameInput').value.trim();
+      const category = document.getElementById('taskCategoryInput').value.trim();
+      if (!name || !category) return;
+
+      if (editingTaskId) {
+        const task = state.tasks.find(t => t.id === editingTaskId);
+        if (task) {
+          task.name = name;
+          task.category = category;
+          task.color = selectedColorId;
+        }
+        showToast('Task updated');
+      } else {
+        state.tasks.push({
+          id: 't_' + Date.now(),
+          name,
+          category,
+          color: selectedColorId
+        });
+        showToast('New task added');
+      }
+
+      saveState();
+      closeTaskModal();
+      renderAll();
+    });
+
+    // Confirm Modal
+    document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirm();
+    });
+    document.getElementById('confirmModal').addEventListener('click', e => {
+      if (e.target.id === 'confirmModal') closeConfirm();
+    });
+
+    // Reset Month
+    document.getElementById('resetMonthBtn').addEventListener('click', () => {
+      openConfirm(
+        'Reset Month',
+        `Clear all checkmarks for ${MONTH_NAMES[viewMonth]} ${viewYear}? Your task list will stay intact.`,
+        () => {
+          const mKey = getMonthKey(viewYear, viewMonth);
+          delete state.records[mKey];
+          saveState();
+          renderAll();
+          showToast(`${MONTH_NAMES[viewMonth]} cleared`);
+        }
+      );
+    });
+
+    // Export Backup (JSON)
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `momentum-tracker-backup-${getMonthKey(TODAY_YEAR, TODAY_MONTH)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup exported');
+    });
+
+    // Import Backup (JSON)
+    document.getElementById('importInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (Array.isArray(imported.tasks) && imported.records && typeof imported.records === 'object') {
+            state = imported;
+            saveState();
+            renderAll();
+            showToast('Backup restored!');
+          } else {
+            showToast('Invalid backup file');
+          }
+        } catch (err) {
+          showToast('Could not read JSON file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Initial Render
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      setTimeout(scrollToToday, 120);
+    });
+  </script>
+</body>
+</html>
